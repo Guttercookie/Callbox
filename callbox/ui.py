@@ -1338,7 +1338,8 @@ class Core(ShellUI, RemoteAPI, AppUI, PluginsUI, UpdatesUI, SetupUI, EffectsUI, 
         """The setup window's client ID + secret: for the call, and for the remote's sign-in."""
         if (client_id, client_secret) != (self.cfg.get("discord", "client_id"), self.cfg.get("discord", "client_secret")):
             self.cfg.update("discord", client_id=client_id, client_secret=client_secret,
-                            access_token="", refresh_token="", expires_at=0)
+                            access_token="", refresh_token="", expires_at=0,
+                            remote_redirect="needed")     # the remote asks for its address at the first Go Live
             auth = (self.cfg.data.get("remote") or {}).get("auth")
             if isinstance(auth, dict):
                 with self.cfg.lock:

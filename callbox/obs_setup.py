@@ -6,8 +6,10 @@ What can be added is a list of dicts:
    "height": px at 1080p (bottom/top), "hidden": start switched off, "on": ticked by default, "why": one line}
 """
 import base64
+import configparser
 import hashlib
 import json
+import os
 import uuid
 
 from .miniws import WebSocket
@@ -15,6 +17,38 @@ from .miniws import WebSocket
 
 class OBSError(Exception):
     """The message is shown to the person."""
+
+
+def saved_settings(folder=None):
+    """The WebSocket port and password OBS has saved on this PC: {"port", "password"}. Only called when
+    someone presses the Auto button for it. Reads one file, changes nothing."""
+    folder = folder or os.path.join(os.environ.get("APPDATA") or "", "obs-studio")
+    by_hand = " Fill it in by hand instead."
+    try:
+        with open(os.path.join(folder, "plugin_config", "obs-websocket", "config.json"), encoding="utf-8-sig") as f:
+            d = json.load(f)
+        on, port = d.get("server_enabled"), d.get("server_port")
+        pw, auth = d.get("server_password"), d.get("auth_required", True)
+    except FileNotFoundError:                       # older OBS kept it in global.ini
+        ini = configparser.RawConfigParser(strict=False)
+        try:
+            with open(os.path.join(folder, "global.ini"), encoding="utf-8-sig") as f:
+                ini.read_file(f)
+            sec = ini["OBSWebSocket"]
+            on, auth = sec.getboolean("ServerEnabled", False), sec.getboolean("AuthRequired", True)
+            port, pw = sec.get("ServerPort"), sec.get("ServerPassword")
+        except (OSError, ValueError, KeyError, configparser.Error):
+            raise OBSError("Couldn't find OBS's saved WebSocket settings." + by_hand)
+    except (OSError, ValueError, AttributeError):
+        raise OBSError("Couldn't read OBS's saved WebSocket settings." + by_hand)
+    if not on:
+        raise OBSError("OBS's WebSocket server is off. In OBS open Tools → WebSocket Server Settings, tick Enable "
+                       "WebSocket server, press OK, then press Auto again.")
+    try:
+        port = int(port or 4455)
+    except (TypeError, ValueError):
+        port = 4455
+    return {"port": port, "password": str(pw or "") if auth else ""}
 
 
 class OBS:

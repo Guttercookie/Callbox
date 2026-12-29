@@ -1,4 +1,6 @@
 """The setup window: walks someone through making their own Discord app and hooking up OBS.
+It never looks at anything (files, the clipboard) by itself. Each Auto or Paste button does its one thing, when
+pressed, and the text next to it says what that is.
 Opens by itself on a fresh install, and from Settings → App → Run setup again."""
 import json
 import re
@@ -10,7 +12,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 
-from .obs_setup import OBS, OBSError
+from .obs_setup import OBS, OBSError, saved_settings
 from .theme import T
 from .ui_shell import Flow
 
@@ -21,13 +23,19 @@ PORTAL = "https://discord.com/developers/applications"
 TOKEN_URL = "https://discord.com/api/v10/oauth2/token"
 
 
+def oauth_page(cid):
+    """The app's own OAuth2 page, or the list of apps if there's no usable ID yet."""
+    cid = (cid or "").strip()
+    return f"{PORTAL}/{cid}/oauth2" if re.fullmatch(r"\d{17,20}", cid) else PORTAL
+
+
 def check_app(cid, secret, redirect="http://localhost"):
     """Does this client ID go with this secret? Returns (ok, message). It asks Discord to swap a made-up
     code: a wrong secret is refused as 'invalid_client', a right one gets as far as 'that code is no good'.
     Nothing is signed in or changed."""
     cid, secret = cid.strip(), secret.strip()
     if not re.fullmatch(r"\d{17,20}", cid):
-        return False, "The client ID is a long number (17 to 20 digits). Copy it from the OAuth2 page."
+        return False, "The Application ID is a long number (17 to 20 digits). Copy it from the app's General Information page."
     if len(secret) < 20:
         return False, "That's too short for a client secret. On the OAuth2 page press Reset Secret, then Copy."
     body = urllib.parse.urlencode({"grant_type": "authorization_code", "code": "setup-check", "client_id": cid,
@@ -175,11 +183,21 @@ class SetupWindow:
         b.pack(side="right")
         tk.Label(r, text=value, bg=FIELD, fg=FG, font=(T["font_mono"], FS - 1), anchor="w").pack(side="left")
 
-    def entry(self, parent, label, sec, key, secret=False):
+    def entry(self, parent, label, sec, key, secret=False, paste=True):
         tk.Label(parent, text=label, bg=PANEL, fg=DIM, font=(FONT, FS - 1), anchor="w").pack(fill="x", pady=(6, 2))
         var = tk.StringVar(value=str(self.app.cfg.get(sec, key) or ""))
-        ttk.Entry(parent, textvariable=var, show="•" if secret else "").pack(fill="x")
+        r = tk.Frame(parent, bg=PANEL)
+        r.pack(fill="x")
+        if paste:
+            ttk.Button(r, text="Paste", command=lambda: self.paste(var)).pack(side="right", padx=(6, 0))
+        ttk.Entry(r, textvariable=var, show="•" if secret else "").pack(side="left", fill="x", expand=True)
         return var
+
+    def paste(self, var):
+        try:
+            var.set(self.w.clipboard_get().strip())
+        except tk.TclError:                    # nothing copied, or not text
+            pass
 
     def bg(self, fn, done):
         """fn() off the window's thread, then done(result) back on it (if the window's still open)."""
@@ -191,12 +209,14 @@ class SetupWindow:
     # ---- the steps -------------------------------------------------------------------------------------------
     def welcome(self):
         self.title("Welcome to Callbox")
-        self.text("Callbox puts the people in your Discord call into OBS. This sets it up in about five minutes.")
+        self.text("Callbox puts the people in your Discord call into OBS. This sets it up in a few minutes.")
         self.text("You need:", top=14)
         self.text("•  the Discord desktop app, open and signed in (not Discord in a browser)")
         self.text("•  OBS 28 or newer, open")
         self.text("Discord only lets an app see your calls if it's your own, so the first step is making one. "
                   "It's free, and it stays private to you.", DIM, top=14)
+        self.text("Callbox doesn't go looking through your PC. Where it can fill something in, there's an Auto button that "
+                  "says what it reads, and you can always type it in yourself.", DIM)
         self.text("You can close this and come back: Settings → App → Run setup again.", DIM)
         self.next_b.configure(text="Start")
 
@@ -205,14 +225,14 @@ class SetupWindow:
         self.title("Make your Discord app")
         b = self.step(1, "Open the Developer Portal, press New Application and give it a name. Callbox is fine.")
         ttk.Button(b, text="Open the Developer Portal", command=lambda: webbrowser.open(PORTAL)).pack(anchor="w", pady=(4, 0))
-        both = self.app.plugin_on("remote")
-        b = self.step(2, "In its menu open OAuth2. Under Redirects, add " + ("both of these" if both else "this")
-                      + ", then press Save Changes.")
-        self.copy_row(b, "http://localhost")
-        if both:
-            self.copy_row(b, self.app.cfg.data["remote"]["auth"].get("bounce_url") or "")
-        b = self.step(3, "On the same page copy the Client ID. Then press Reset Secret and copy the secret.")
-        cid = self.entry(b, "Client ID", "discord", "client_id")
+        b = self.step(2, "On the page that opens, copy the Application ID.")
+        cid = self.entry(b, "Application ID (also called Client ID)", "discord", "client_id")
+        b = self.step(3, "On its OAuth2 page, add this under Redirects and press Save Changes.")
+        page = ttk.Button(b, text="Open its OAuth2 page")
+        page.configure(command=lambda: webbrowser.open(oauth_page(cid.get())))
+        page.pack(anchor="w", pady=(4, 0))
+        self.copy_row(b, cfg.get("discord", "redirect_uri"))
+        b = self.step(4, "On the same page press Reset Secret and copy the secret.")
         sec = self.entry(b, "Client secret (stays on this PC)", "discord", "client_secret", secret=True)
         fl = tk.Frame(b, bg=PANEL)
         fl.pack(fill="x", pady=(8, 0))
@@ -253,11 +273,16 @@ class SetupWindow:
     def obs(self):
         cfg = self.app.cfg
         self.title("Hook up OBS")
-        b = self.step(1, "In OBS open Tools → WebSocket Server Settings. Tick Enable WebSocket server, press Apply, "
-                         "then Show Connect Info and copy the password.")
+        b = self.step(1, "Connect to OBS. Callbox needs OBS's WebSocket password.")
+        auto = ttk.Button(b, text="Auto: use OBS's saved password", style="Accent.TButton")
+        auto.pack(anchor="w", pady=(8, 0))
+        self.text("Reads the port and password from OBS's own WebSocket settings file on this PC, then connects. "
+                  "Nothing else is read, and it's only used to talk to OBS here.", DIM, parent=b, size=-1)
+        self.text("Or by hand: in OBS open Tools → WebSocket Server Settings, tick Enable WebSocket server, press Apply, "
+                  "then Show Connect Info and copy the password.", parent=b, top=12)
         pw = self.entry(b, "Server password", "obs", "password", secret=True)
-        port = self.entry(b, "Server port (4455 unless you changed it)", "obs", "port")
-        btn = ttk.Button(b, text="Connect", style="Accent.TButton")
+        port = self.entry(b, "Server port (4455 unless you changed it)", "obs", "port", paste=False)
+        btn = ttk.Button(b, text="Connect")
         btn.pack(anchor="w", pady=(8, 0))
         res = self.text("", DIM, parent=b)
         rest = tk.Frame(self.body, bg=PANEL)
@@ -284,7 +309,17 @@ class SetupWindow:
                 self.app._on_setting("obs", "password")
                 self._pick_sources(rest, r)
             self.bg(work, done)
+
+        def fill():
+            try:
+                found = saved_settings()
+            except OBSError as e:
+                return res.configure(text=str(e), fg=WARN)
+            pw.set(found["password"])
+            port.set(str(found["port"]))
+            connect()
         btn.configure(command=connect)
+        auto.configure(command=fill)
 
     def _pick_sources(self, box, found):
         for c in box.winfo_children():
@@ -341,7 +376,8 @@ class SetupWindow:
                   "empty strip before that is normal.")
         self.text("Want to see it now? Home → Test people adds pretend ones.", top=10)
         if self.app.plugin_on("remote"):
-            self.text("The phone remote is off until you press Go Live on the Remote tab. People scan the QR, sign in "
+            self.text("The phone remote is off until you press Go Live on the Remote tab. The first time, it asks you to "
+                      "add one more address to your Discord app. People scan the QR, sign in "
                       "with Discord, and can change their picture and mess with your scene. Banning someone from Callbox "
                       "locks them out of it.", top=10)
         if self.app.plugin_on("venues"):

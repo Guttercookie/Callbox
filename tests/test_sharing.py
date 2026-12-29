@@ -199,6 +199,30 @@ class OBSSetup(unittest.TestCase):
         with self.assertRaises(obs_setup.OBSError):
             obs_setup.OBS("127.0.0.1", 1, "pw")
 
+    def test_saved_password(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(obs_setup.OBSError):
+                obs_setup.saved_settings(d)
+            ini = os.path.join(d, "global.ini")
+            with open(ini, "w", encoding="utf-8-sig") as f:
+                f.write("[General]\nA=1\n[OBSWebSocket]\nServerEnabled=true\nServerPort=4460\nServerPassword=a%b\n")
+            self.assertEqual(obs_setup.saved_settings(d), {"port": 4460, "password": "a%b"})
+            sub = os.path.join(d, "plugin_config", "obs-websocket")
+            os.makedirs(sub)
+            new = {"server_enabled": True, "server_port": self.obs.port, "server_password": "pw", "auth_required": True}
+
+            def put(text):
+                with open(os.path.join(sub, "config.json"), "w", encoding="utf-8") as f:
+                    f.write(text)
+            put(json.dumps(new))
+            got = obs_setup.saved_settings(d)            # the newer file wins
+            with obs_setup.OBS("127.0.0.1", got["port"], got["password"]) as o:
+                self.assertEqual(o.scenes()[1], "Main")
+            for bad in (json.dumps(dict(new, server_enabled=False)), "{oops", "[]"):
+                put(bad)
+                with self.assertRaises(obs_setup.OBSError):
+                    obs_setup.saved_settings(d)
+
     def test_adding(self):
         strip = {"name": "Call Strip", "url": "http://x/", "place": "bottom", "height": 270}
         qr = {"name": "Remote QR", "image": "q.png", "place": "corner", "hidden": True}

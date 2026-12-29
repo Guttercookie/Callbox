@@ -2,6 +2,12 @@
 Add an entry here with every core update."""
 
 CORE_CHANGES = [
+    ("1.3.1", "2026-12-29", [
+        "Shorter setup: an Auto button connects to OBS with the password OBS already saved, Paste buttons, and a "
+        "button that opens your Discord app's right page.",
+        "Setup never reads anything by itself. Each Auto button says what it reads and only runs when you press it.",
+        "The remote's extra Discord step waits until the first time you go live.",
+    ]),
     ("1.3.0", "2026-12-29", [
         "Callbox can update itself: Settings → Updates shows what's new and installs it with one button. It looks on "
         "GitHub when it starts (you can switch that off) and never installs anything on its own.",

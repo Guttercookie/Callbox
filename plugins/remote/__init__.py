@@ -128,7 +128,7 @@ class RemoteMixin:
 PLUGIN = Plugin(
     id="remote",
     name="Remote",
-    version="1.3.0",
+    version="1.3.1",
     description="The phone remote: a link and QR people use to press effect buttons on "
                 "your cam, change their picture, steer their puppet and pick seats. Promo ticker, on-cam "
                 "popups, alerts and Discord sign-in included.",
@@ -146,7 +146,9 @@ PLUGIN = Plugin(
            "obs_add": "_remote_obs_add",
            "discord_app_changed": "_remote_discord_changed"},
     order=30,
-    changelog=[("1.3.0", "2026-12-29", [
+    changelog=[("1.3.1", "2026-12-29", [
+        "With a new Discord app, the first Go Live shows the one address to add to it, so setup is shorter."]),
+        ("1.3.0", "2026-12-29", [
         "The sign-in page's address is filled in already, so a new setup only needs the client ID and secret.",
         "Harder to abuse: limits on how fast one person can send things or upload pictures, a cap on open "
         "connections, and nobody can send mic levels for someone else.",

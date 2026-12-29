@@ -731,11 +731,52 @@ class RemoteComponent:
                      "The remote always needs it.")
             self.host.notify("Remote didn't start", "Discord sign-in isn't set up yet.")
             return
+        if self.host.cfg.get("discord", "remote_redirect") == "needed":
+            return self.ask_redirect()
         self.live = True
         self.refresh_chips()
         if self.cfg["remote"]["new_link_each_session"]:
             self.server.new_token()
         self.bg(self._go_live_worker)
+
+    def ask_redirect(self):
+        """Before the first Go Live with a new Discord app: its Redirects list needs the sign-in page's address."""
+        w = getattr(self, "_redirect_win", None)
+        if w is not None and w.winfo_exists():
+            return w.lift()
+        from callbox.ui_setup import oauth_page
+        url = self.cfg["auth"]["bounce_url"]
+        self._redirect_win = w = tk.Toplevel(self.root)
+        w.title("One more thing for the remote")
+        w.configure(bg=PANEL, padx=20, pady=16)
+        w.resizable(False, False)
+        if self.root.state() == "normal":
+            w.transient(self.root)
+            w.geometry(f"+{self.root.winfo_rootx() + 20}+{self.root.winfo_rooty() + 60}")
+
+        def line(text, **k):
+            tk.Label(w, text=text, bg=PANEL, fg=k.get("fg", TEXT), font=(UI_FONT, 10), justify="left",
+                     wraplength=400).pack(anchor="w", pady=(0, 8))
+        line("People sign in with Discord to use the remote, so your Discord app needs this address too. "
+             "You only do this once.")
+        line("On its OAuth2 page, add this under Redirects (next to the one that's there), then press Save Changes.")
+        r = tk.Frame(w, bg=BG, padx=8, pady=4)
+        r.pack(fill="x", pady=(0, 10))
+        copy = ttk.Button(r, text="Copy", style="Small.TButton")
+        copy.configure(command=lambda: (self.host._copy(url), copy.configure(text="Copied")))
+        copy.pack(side="right")
+        tk.Label(r, text=url, bg=BG, fg=TEXT, font=(MONO, 9)).pack(side="left", padx=(0, 8))
+
+        def done():
+            self.host.cfg.update("discord", remote_redirect="done")
+            w.destroy()
+            self.go_live()
+        fl = tk.Frame(w, bg=PANEL)
+        fl.pack(fill="x")
+        ttk.Button(fl, text="Open its OAuth2 page",
+                   command=lambda: webbrowser.open(oauth_page(self.cfg["auth"]["client_id"]))).pack(side="left")
+        ttk.Button(fl, text="It's added, go live", style="Accent.TButton", command=done).pack(side="right")
+        w.lift()
 
     def _go_live_worker(self):
         port = int(self.cfg["server"]["port"])

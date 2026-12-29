@@ -17,6 +17,7 @@ Windows 10/11, OBS 28 or newer, and the Discord desktop app.
    which plugins you want.
 2. Windows may say it doesn't know the publisher (the installer isn't signed). More info → Run anyway.
 3. Callbox opens and walks you through the rest: making your own Discord app (free) and adding the sources to OBS.
+   It never looks through your PC by itself: an Auto button reads only what it says, and only when you press it.
 
 Why your own Discord app? Discord only lets an app see calls for the person who owns it.
 
