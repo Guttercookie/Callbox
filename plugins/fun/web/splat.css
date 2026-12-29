@@ -1,0 +1,79 @@
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+#cam {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.it, .mess {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+}
+
+.it img, .mess img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.it span, .pop { line-height: 1; }
+
+.blob {
+  display: block;
+  width: 46%;
+  height: 46%;
+  border-radius: 50%;
+  box-shadow: inset -3px -4px 0 rgba(0, 0, 0, .18), 0 2px 4px rgba(0, 0, 0, .25);
+}
+
+.mess .blob {
+  width: 100%;
+  height: 100%;
+  border-radius: 46% 54% 42% 58% / 55% 40% 60% 45%;
+  box-shadow: inset -6px -8px 0 rgba(0, 0, 0, .14);
+  opacity: .93;
+}
+
+.mess .drip {
+  position: absolute;
+  width: 14%;
+  border-radius: 0 0 50% 50%;
+  top: 70%;
+}
+
+.pop {
+  position: absolute;
+  pointer-events: none;
+}
+
+.clip {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mockcam {
+  position: absolute;
+  background: #3a4a5c;
+  border-radius: 8px;
+}
+
+.outline {
+  position: absolute;
+  border: 4px dashed #3cf;
+  box-sizing: border-box;
+  pointer-events: none;
+}

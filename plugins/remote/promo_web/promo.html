@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Callbox Promo</title>
+<link rel="stylesheet" href="/layers.css">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+.lean{position:absolute;left:0;top:0;transform-origin:50% 100%;pointer-events:none;will-change:transform}
+.lean .stk{position:absolute;left:50%;transform:translateX(-50%);-webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent);mask-image:linear-gradient(to bottom,#000 80%,transparent)}
+.lean .lc{position:absolute;left:0;top:0}
+.lean .lc img,.lean .lc .holo{position:absolute;left:0;top:0;width:100%;height:100%}
+.lean .lc img:not([src]){display:none}
+</style>
+</head>
+<body>
+<script>
+(function(){
+let last=0,cur=null;
+const OPENED=Date.now()/1000;
+function show(p){
+  const x=p.pics||{};if(!x.art)return;
+  if(cur){cur.remove();cur=null}
+  const W=innerWidth,H=innerHeight,cv=p.canvas||[W,H],k=W/cv[0];
+  const q=(p.qr||[cv[0]*0.78,cv[1]*0.62,cv[0]*0.15,cv[1]*0.3]).map(v=>v*k);
+  const S=Math.max(120,q[2]*0.8);
+  const pivotX=W+S*0.25,pivotY=q[1]-4;
+  const tx=q[0]+q[2]/2,ty=q[1]-S*0.62;
+  const dx=pivotX-tx,dy=Math.max(S*0.3,pivotY-ty);
+  const reach=Math.hypot(dx,dy);
+  const L=Math.max(S*0.5,reach-S/2);
+  const leanDeg=-Math.atan2(dx,dy)*180/Math.PI;
+  const fx=x.fx||{},fl=fx.flair||[];
+  const w=document.createElement("div");
+  w.className="lean "+["fx-"+(fx.color||"white")].concat(fl.map(f=>"fx-"+f)).join(" ");
+  w.style.width=S+"px";w.style.height=(S+L)+"px";
+  w.style.left=(pivotX-S/2)+"px";w.style.top=(pivotY-S-L)+"px";
+  const stk=document.createElement("img");stk.className="stk";stk.src=x.stick;stk.style.top=(S*0.5)+"px";stk.style.height=(L+S*0.5)+"px";
+  const lc=document.createElement("div");lc.className="lc";lc.style.width=lc.style.height=S+"px";
+  const add=(c,s)=>{const i=document.createElement("img");i.className=c;if(s)i.src=s;lc.append(i)};
+  add("pic glow",(fx.color==="glow"||fl.includes("pulse"))?x.glow:"");add("pic edge",x.edge);add("pic art",x.art);
+  const h=document.createElement("div");h.className="holo";if(fl.includes("holo")){h.style.webkitMaskImage=h.style.maskImage=`url("${x.art}")`}lc.append(h);
+  const sp=document.createElement("div");sp.className="sparks";sp.style.setProperty("--c",fx.c1||"#fff");
+  for(let i=0;i<4;i++){const s=document.createElement("span");s.textContent="✦";s.style.setProperty("--i",i);sp.append(s)}
+  lc.append(sp);w.append(stk,lc);document.body.append(w);cur=w;
+  const out=14,lean=leanDeg;
+  const imgs=[...w.querySelectorAll("img[src]")];
+  Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{
+    if(cur!==w)return;
+    w.animate([{transform:`rotate(${out}deg)`},{transform:`rotate(${lean*1.18}deg)`,offset:.72},{transform:`rotate(${lean}deg)`}],{duration:1000,easing:"cubic-bezier(.2,.8,.3,1)",fill:"forwards"});
+    const sway=setInterval(()=>{if(cur!==w)return clearInterval(sway);w.animate([{transform:`rotate(${lean}deg)`},{transform:`rotate(${lean*0.82}deg)`},{transform:`rotate(${lean}deg)`}],{duration:1700,easing:"ease-in-out",fill:"forwards"})},1800);
+    setTimeout(()=>{clearInterval(sway);w.animate([{transform:`rotate(${lean}deg)`},{transform:`rotate(${out}deg)`}],{duration:800,easing:"ease-in",fill:"forwards"}).onfinish=()=>{w.remove();if(cur===w)cur=null}},Math.max(4,p.seconds||15)*1000);
+  });
+  w.style.transform=`rotate(${out}deg)`;
+}
+function onState(s){
+  const p=s.promo;
+  if(p&&p.n!==last&&p.t>OPENED-2){last=p.n;show(p)}
+  if(s.stage&&s.stage.calm&&cur){cur.remove();cur=null}
+}
+function connect(){
+  const es=new EventSource("/events");
+  es.addEventListener("state",e=>{try{onState(JSON.parse(e.data))}catch(_){}});
+  es.onerror=()=>{es.close();setTimeout(connect,2000)};
+}
+connect();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+Callbox comes with, or downloads, these. Each belongs to its authors, under its own license.
+
+Python               PSF License                 https://www.python.org
+Tcl/Tk               Tcl/Tk License              https://www.tcl.tk
+OpenSSL              Apache License 2.0          https://www.openssl.org
+libffi, libexpat     MIT License                 https://sourceware.org/libffi  https://libexpat.github.io
+bzip2, zlib          their own free licenses     https://sourceware.org/bzip2   https://zlib.net
+mpdecimal            BSD License                 https://www.bytereef.org/mpdecimal
+XZ Utils             0BSD                        https://tukaani.org/xz
+SQLite               public domain               https://www.sqlite.org
+Microsoft C++ runtime  Microsoft's redistributable terms
+Pillow               MIT-CMU License             https://python-pillow.org
+pystray              LGPL-3.0                    https://github.com/moses-palmer/pystray
+six                  MIT License                 https://github.com/benjaminp/six
+qrcode               BSD License                 https://github.com/lincolnloop/python-qrcode
+colorama             BSD License                 https://github.com/tartley/colorama
+cloudflared          Apache License 2.0          https://github.com/cloudflare/cloudflared
+                     (downloaded the first time the remote goes live)
+
+License texts are in runtime\licenses, and in runtime\Lib\site-packages for the Python packages.

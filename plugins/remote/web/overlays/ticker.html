@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+#band{position:absolute;inset:0;transform:translateY(-110%);transition:transform .45s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+#band.on{transform:translateY(0)}
+#bg{position:absolute;inset:0}
+.edge{position:absolute;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c1));background-size:200% 100%;animation:flow 4s linear infinite;z-index:2}
+#e1{top:0}
+#e2{bottom:0}
+#txt{position:absolute;top:50%;left:0;white-space:nowrap;transform:translate(100vw,-50%);background:linear-gradient(90deg,var(--c1),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1;z-index:1}
+@keyframes flow{to{background-position:200% 0}}
+</style>
+</head>
+<body>
+<div id="band"><div id="bg"></div><div class="edge" id="e1"></div><div class="edge" id="e2"></div><div id="txt"></div></div>
+<script>
+const band=document.getElementById("band"),bg=document.getElementById("bg"),txt=document.getElementById("txt");
+let seen=null,busy=false,live=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function look(s){
+const r=document.documentElement.style;
+r.setProperty("--c1",s.c1);r.setProperty("--c2",s.c2);
+bg.style.background=s.bandc;bg.style.opacity=s.band;
+for(const e of document.querySelectorAll(".edge"))e.style.display=s.edges?"":"none";
+txt.style.fontFamily=`"${s.font}",sans-serif`;
+txt.style.fontWeight=s.weight;
+txt.style.fontSize=(s.size*window.innerHeight/100)+"px";
+}
+async function slide(from,to,secs){
+txt.style.transition="none";txt.style.transform=`translate(${from}px,-50%)`;txt.offsetWidth;
+txt.style.transition=`transform ${secs}s ${secs<2?"cubic-bezier(.2,.8,.2,1)":"linear"}`;txt.style.transform=`translate(${to}px,-50%)`;
+const end=Date.now()+secs*1000;while(Date.now()<end&&live)await wait(100);
+}
+async function run(s){
+busy=true;look(s);txt.textContent=s.text;
+band.classList.add("on");await wait(500);
+const w=window.innerWidth,tw=txt.offsetWidth,sp=Math.max(20,s.speed),right=s.dir==="right";
+const start=right?-tw:w,stop=right?w:-tw;
+for(let i=0;i<Math.max(1,s.passes)&&live;i++){
+if(s.mode==="hold"&&tw<w){
+const mid=(w-tw)/2;
+await slide(start,mid,0.9);
+const end=Date.now()+s.hold*1000;while(Date.now()<end&&live)await wait(100);
+await slide(mid,stop,0.9);
+}else await slide(start,stop,(w+tw)/sp);
+}
+band.classList.remove("on");await wait(500);busy=false;
+}
+async function poll(){
+try{
+const s=await (await fetch("/state",{cache:"no-store"})).json();
+live=s.live;
+if(!live)band.classList.remove("on");
+if(seen===null)seen=s.seq;
+else if(s.seq!==seen){seen=s.seq;if(live&&!busy&&Date.now()/1000-s.at<15)run(s);}
+}catch(e){}
+setTimeout(poll,1000);
+}
+poll();
+</script>
+</body>
+</html>

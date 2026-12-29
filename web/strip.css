@@ -1,0 +1,174 @@
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+}
+
+.slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform, width, height;
+  transition:
+    transform var(--dur, 650ms) var(--ease, cubic-bezier(.22, 1.25, .36, 1)),
+    width var(--dur, 650ms) var(--ease, cubic-bezier(.22, 1.25, .36, 1)),
+    height var(--dur, 650ms) var(--ease, cubic-bezier(.22, 1.25, .36, 1)),
+    opacity var(--dur, 650ms) ease;
+}
+
+.slot.no-anim,
+.slot.no-anim * {
+  transition: none !important;
+}
+
+.slot.leaving {
+  transition:
+    transform calc(var(--dur, 650ms) * .8) cubic-bezier(.5, 0, .75, 0),
+    opacity calc(var(--dur, 650ms) * .8) ease-in;
+  opacity: 0;
+}
+
+/* the visible square; anything zoomed past its edges is cropped */
+.slot .view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* native 1000x1000 canvas, scaled (and zoomed/shifted for crops) into the view */
+.slot .inner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1000px;
+  height: 1000px;
+  transform-origin: 0 0;
+  transition: transform var(--dur, 650ms) var(--ease, cubic-bezier(.22, 1.25, .36, 1));
+}
+
+/* Fugitech basic source */
+.slot iframe {
+  position: absolute;
+  inset: 0;
+  width: 1000px;
+  height: 1000px;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* name tag */
+.slot .name {
+  position: absolute;
+  left: 50%;
+  max-width: 100%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  padding: 0 .55em;
+  border-radius: 999px;
+  background: rgba(22, 20, 27, .72);
+  color: #f3eefa;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+  transition:
+    top var(--dur, 650ms) var(--ease, cubic-bezier(.22, 1.25, .36, 1)),
+    font-size var(--dur, 650ms) ease;
+}
+
+/* placeholder for test users from the app's Demo buttons */
+.slot .demo {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 350px/1 system-ui, sans-serif;
+  color: #fff;
+}
+
+/* pictures (v0.6.0): baked by Call Strip, paper edge included */
+.slot .pic, .slot .holo {
+  position: absolute;
+  inset: 0;
+  width: 1000px;
+  height: 1000px;
+}
+
+.slot .pic.talk { visibility: hidden; }
+.slot .view.has-talk.talking .pic { visibility: hidden; }
+.slot .view.has-talk.talking .pic.talk { visibility: visible; }
+
+/* a little hop while they talk (compositor-only, so it's cheap) */
+.slot .view.talking { animation: talkhop .34s ease-in-out infinite alternate; }
+.slot .view.talking.no-hop, .slot .view.mic-live { animation: none; }
+.slot .view.mic-live { transition: transform .07s linear, translate .09s linear; }
+@keyframes talkhop {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-6% * var(--hh, 1))); }
+}
+
+/* joystick from the remote */
+.slot .view { transition: translate .09s linear; }
+
+/* v0.11.0: muted/deafened badge, outside the crop (bottom-right corner of the slot) */
+.slot .badge {
+  position: absolute;
+  right: 2%;
+  bottom: 2%;
+  width: 30%;
+  height: 30%;
+  display: none;
+  pointer-events: none;
+}
+.slot.has-badge .badge { display: block; }
+
+/* Callbox 1.1.1: reactions and touches on the strip */
+.spop {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  line-height: 1;
+}
+
+/* Callbox 1.1: spotlight dims everyone else; AFK people fade and snooze; signs */
+.slot.dim { opacity: .4; }
+.slot.afk .view { opacity: .6; transform: rotate(8deg) translateY(4%); transition: transform .8s, opacity .8s; }
+.slot.afk::after {
+  content: "💤";
+  position: absolute;
+  right: -4%;
+  top: -6%;
+  font-size: var(--zs, 22px);
+  animation: cb-zzz 2.6s ease-in-out infinite;
+}
+@keyframes cb-zzz { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-20%); } }
+.slot .sign {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -6%) rotate(-2deg);
+  background: #d9b98a;
+  color: #2b1d0e;
+  border: 3px solid #a9844f;
+  border-radius: 6px;
+  padding: .25em .55em;
+  font: 800 16px/1.15 "Segoe UI", system-ui, sans-serif;
+  max-width: 160%;
+  width: max-content;
+  text-align: center;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .35);
+  z-index: 5;
+}

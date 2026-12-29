@@ -1,0 +1,67 @@
+{
+  "_help": "Each effect becomes a button. 'actions' run in order. Action types: scene, return_scene, source, filter, media, hotkey, request, effect, wait, log. 'remote': false hides it from the link (app-only). Click 'Reload effects' in the app after editing; no restart needed.",
+  "effects": [
+    {
+      "id": "supernova",
+      "label": "Supernova",
+      "icon": "💥",
+      "cooldown": 30,
+      "actions": [
+        {
+          "type": "media",
+          "source": "Supernova FX",
+          "action": "restart"
+        }
+      ],
+      "enabled": false,
+      "_todo": "Turn on once the \"Supernova FX\" media source and its video exist"
+    },
+    {
+      "id": "zoom",
+      "label": "Dramatic Zoom",
+      "icon": "🔍",
+      "cooldown": 20,
+      "actions": [
+        {
+          "type": "filter",
+          "source": "YOUR CAM SCENE",
+          "filter": "Zoom In",
+          "state": "on"
+        },
+        {
+          "type": "wait",
+          "ms": 5000
+        },
+        {
+          "type": "filter",
+          "source": "YOUR CAM SCENE",
+          "filter": "Zoom Out",
+          "state": "on"
+        }
+      ],
+      "enabled": false,
+      "_todo": "Turn on once the \"Zoom In\"/\"Zoom Out\" Move filters exist; set source to the scene they are on"
+    },
+    {
+      "id": "sleep",
+      "label": "Nap Time",
+      "icon": "😴",
+      "cooldown": 60,
+      "actions": [
+        {
+          "type": "scene",
+          "scene": "Be Right Back"
+        },
+        {
+          "type": "wait",
+          "ms": 8000
+        },
+        {
+          "type": "return_scene"
+        }
+      ],
+      "enabled": false,
+      "_todo": "Turn on once you have a scene called \"Be Right Back\" (or put your own scene's name above)"
+    }
+  ]
+}

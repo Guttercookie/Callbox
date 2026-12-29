@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venue Designer</title>
+<link rel="stylesheet" href="designer.css">
+</head>
+<body>
+<header>
+  <select id="venue" title="Venue"></select>
+  <span class="sep"></span>
+  <button id="addRow" class="accent" title="Drop a new row of seats (R)">+ Row</button>
+  <button id="addSeat" title="Drop a single seat (S)">+ Seat</button>
+  <span class="sep"></span>
+  <button id="undo" title="Undo (Ctrl+Z)">↶</button>
+  <button id="redo" title="Redo (Ctrl+Y)">↷</button>
+  <button id="del" title="Delete selected (Delete)">Delete</button>
+  <span class="sep"></span>
+  <label>Seating
+    <select id="seating"><option value="lineup">Lineup order</option><option value="picked">Picked seats</option></select>
+  </label>
+  <label>Numbers
+    <select id="fill"><option value="front">Front row first</option><option value="back">Back row first</option></select>
+  </label>
+  <label class="check"><input type="checkbox" id="spill"> Spill lane</label>
+  <label class="check" title="People can wave their puppet from the remote here"><input type="checkbox" id="joystick"> Joystick</label>
+  <label>Preview
+    <select id="preview"><option value="call">People in call</option><option value="test">Fill with test puppets</option><option value="off">No puppets</option></select>
+  </label>
+  <span id="saved" class="saved"></span>
+</header>
+<main>
+  <div id="box"><div id="stage"></div></div>
+  <aside>
+    <section id="selPanel"></section>
+    <section id="peoplePanel"></section>
+  </aside>
+</main>
+<footer id="hint">Drag rows up and down, drag the round ends to resize a row, scroll on a row to change how many seats it has. Ctrl/Shift+click or drag a box to pick several. Double-click empty space to drop a seat.</footer>
+<script>window.CALLSTRIP_KEY = "__CALLSTRIP_KEY__";</script>
+<script src="designer.js"></script>
+</body>
+</html>

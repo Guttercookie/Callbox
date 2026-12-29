@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Signing in…</title>
+<style>html,body{margin:0;height:100%;background:#16121f;color:#e9e3f5;font:16px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}p{max-width:22em;padding:0 1em}</style></head>
+<body><p id="m">Signing you in…</p>
+<script>
+(function(){
+var q=new URLSearchParams(location.search),m=document.getElementById("m");
+function fail(t){m.textContent=t||"This sign-in link has expired. Scan the code on screen again."}
+var s=q.get("state");if(!s)return fail();
+var h;try{var b=s.split(".")[0].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";h=JSON.parse(atob(b)).h}catch(e){return fail()}
+if(typeof h!=="string"||!/^[a-z0-9-]{1,63}\.trycloudflare\.com$/.test(h))return fail();
+var o=new URLSearchParams();o.set("state",s);
+if(q.get("code"))o.set("code",q.get("code"));
+else if(q.get("error"))o.set("error",q.get("error"));
+else return fail();
+location.replace("https://"+h+"/auth/callback?"+o.toString());
+})();
+</script></body></html>

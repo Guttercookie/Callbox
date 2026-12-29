@@ -1,0 +1,83 @@
+/* Edge effects shared by the strip and venue pages (see layers.js). Only the edge/glow layers and
+   small extras animate; the art itself is never filtered. */
+
+.holo, .sparks { display: none; pointer-events: none; }
+
+/* rgb: the edge is baked red and spins through every hue */
+.fx-rgb .pic.edge, .fx-rgb .pic.glow { animation: cb-hue 4s linear infinite; }
+@keyframes cb-hue { to { filter: hue-rotate(360deg); } }
+
+/* glow: the halo breathes */
+.fx-glow .pic.glow { animation: cb-breathe 2.4s ease-in-out infinite; }
+.fx-glow.fx-rgb .pic.glow { animation: cb-breathe 2.4s ease-in-out infinite, cb-hue 4s linear infinite; }
+@keyframes cb-breathe { 0%, 100% { opacity: .35; } 50% { opacity: .95; } }
+
+/* pulse on talk: the halo flashes on while they talk */
+.fx-pulse:not(.fx-glow) .pic.glow { opacity: 0; transition: opacity .25s ease-out; }
+.fx-pulse:not(.fx-glow).speaking .pic.glow { opacity: 1; transition: opacity .06s ease-in; }
+.fx-pulse.fx-glow.speaking .pic.glow { animation-duration: .5s; }
+
+/* holo sheen: a shiny band sweeps across the picture every few seconds */
+.fx-holo .holo {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .55) 46%,
+              rgba(150, 220, 255, .45) 50%, rgba(255, 170, 240, .4) 54%, transparent 62%);
+  background-size: 300% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  mix-blend-mode: screen;
+  animation: cb-sweep 3.6s ease-in-out infinite;
+}
+@keyframes cb-sweep { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0% 0; } }
+
+/* sparkles: little twinkles popping around the edge */
+.fx-sparkles .sparks {
+  display: block;
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+.sparks span {
+  position: absolute;
+  font-size: 24px;
+  font-size: 14cqw;
+  line-height: 1;
+  color: var(--c, #fff);
+  text-shadow: 0 0 .3em #fff;
+  opacity: 0;
+  animation: cb-twinkle 2.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -.7s);
+}
+.sparks span:nth-child(1) { left: 4%; top: 12%; }
+.sparks span:nth-child(2) { left: 82%; top: 6%; }
+.sparks span:nth-child(3) { left: 88%; top: 70%; }
+.sparks span:nth-child(4) { left: 2%; top: 78%; }
+@keyframes cb-twinkle {
+  0%, 60%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); }
+  70% { opacity: 1; transform: scale(1) rotate(20deg); }
+  85% { opacity: 0; transform: scale(.5) rotate(45deg); }
+}
+
+/* a new look is being baked: the old picture stays up, dimmed, with a label */
+.bake { display: none; pointer-events: none; }
+.baking .bake {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(20, 14, 30, .55);
+  color: #fff;
+  font: 700 16px/1 "Segoe UI", system-ui, sans-serif;
+  /* the label sizes from this box (1.1.2): cqw can't measure the element itself, so the text is a child */
+  container-type: size;
+  letter-spacing: .04em;
+  animation: cb-bake 1.2s ease-in-out infinite;
+  z-index: 4;
+}
+.bake span { font-size: clamp(10px, 14cqw, 22px); white-space: nowrap; }
+@keyframes cb-bake { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }

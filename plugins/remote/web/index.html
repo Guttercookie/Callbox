@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>{{TITLE}}</title>
+<style>
+  :root { --bg:#0d0b14; --card:#1a1626; --edge:#2c2540; --amber:#f5a040; --pink:#e0409a; --text:#f3eee6; --dim:#8d86a0; --blue:#5fd3ff; --red:#e0424b; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; min-height:100vh; background:radial-gradient(circle at 50% -20%, #2a1d3d 0%, var(--bg) 60%);
+         color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; padding:20px 14px 60px; }
+  h1 { font-size:22px; letter-spacing:.08em; text-transform:uppercase; color:var(--amber); margin:0 0 4px; text-align:center; }
+  .sub { text-align:center; color:var(--dim); font-size:13px; margin-bottom:16px; }
+  .wrap { max-width:560px; margin:0 auto; }
+  .me { display:flex; align-items:center; justify-content:center; gap:8px; color:var(--dim); font-size:13px; margin:-6px 0 14px; }
+  .me img { width:22px; height:22px; border-radius:50%; }
+  .me a { color:var(--dim); }
+  .role { font-size:11px; padding:2px 8px; border-radius:999px; background:#2c2540; color:var(--dim); }
+  .role.friend { background:#20402e; color:#9ff0bd; } .role.sm, .role.admin { background:#4a3a20; color:#ffd08a; }
+  .tabs { display:flex; gap:6px; margin:0 auto 16px; max-width:560px; }
+  .tabs button { flex:1; padding:10px 6px; border-radius:12px; font-size:14px; }
+  .tabs button.on { border-color:var(--amber); color:var(--amber); }
+  .pane { display:none; } .pane.on { display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; }
+  button { position:relative; overflow:hidden; border:1px solid var(--edge); background:var(--card); color:var(--text);
+           border-radius:16px; padding:20px 10px; font-size:15px; font-weight:600; cursor:pointer; transition:transform .08s, border-color .2s; font-family:inherit; }
+  button:active { transform:scale(.96); }
+  button .icon { display:block; font-size:30px; margin-bottom:8px; }
+  button .fill { position:absolute; left:0; bottom:0; height:100%; width:0; background:rgba(245,160,64,.14); pointer-events:none; }
+  button.cool { color:var(--dim); }
+  button.small { padding:8px 12px; border-radius:10px; font-size:13px; }
+  button.danger { border-color:#5a2630; color:#ffb3b8; }
+  button.go { background:var(--amber); color:#1a1208; border-color:var(--amber); }
+  #toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px); opacity:0; z-index:9;
+           background:#000c; border:1px solid var(--edge); padding:10px 18px; border-radius:999px; font-size:14px; transition:.25s; pointer-events:none; }
+  #toast.show { opacity:1; transform:translateX(-50%); }
+  .off { text-align:center; color:var(--dim); margin-top:30px; }
+  .signin { display:none; text-align:center; margin-top:28px; }
+  .signin p { color:var(--dim); font-size:14px; margin:0 0 18px; }
+  .signin a { display:inline-flex; align-items:center; gap:10px; background:#5865f2; color:#fff; text-decoration:none; font-weight:600; padding:14px 22px; border-radius:14px; font-size:16px; }
+  .signin svg { width:22px; height:22px; fill:#fff; }
+  .card { background:var(--card); border:1px solid var(--edge); border-radius:18px; padding:14px; margin-bottom:14px; }
+  .card h3 { margin:0 0 10px; font-size:15px; }
+  .hint { color:var(--dim); font-size:12px; margin:6px 0 0; }
+  .stage { position:relative; height:300px; border-radius:14px; overflow:hidden; background:radial-gradient(circle at 50% 30%, #2e2342, #14101d); touch-action:none; }
+  .pup { position:absolute; left:50%; top:24px; width:170px; height:300px; margin-left:-85px; transform-origin:50% 100%; will-change:transform; }
+  .pup .card-pic, .pup .card-pic img, .pup .card-pic .holo { position:absolute; left:0; top:0; width:170px; height:170px; }
+  .card-pic img[src=""], .card-pic img:not([src]) { display:none; }
+  .fx-rgb .lay-edge, .fx-rgb .lay-glow { animation:hue 4s linear infinite; }
+  @keyframes hue { to { filter:hue-rotate(360deg); } }
+  .fx-glow .lay-glow { animation:breathe 2.4s ease-in-out infinite; }
+  .fx-glow.fx-rgb .lay-glow { animation:breathe 2.4s ease-in-out infinite, hue 4s linear infinite; }
+  @keyframes breathe { 0%,100% { opacity:.35; } 50% { opacity:.95; } }
+  .fx-pulse:not(.fx-glow) .lay-glow { animation:flash 1.6s ease-in-out infinite; }
+  @keyframes flash { 0%,55%,100% { opacity:0; } 65% { opacity:1; } }
+  .card-pic .holo { display:none; pointer-events:none; mix-blend-mode:screen; -webkit-mask-size:100% 100%; mask-size:100% 100%;
+    background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.55) 46%,rgba(150,220,255,.45) 50%,rgba(255,170,240,.4) 54%,transparent 62%);
+    background-size:300% 100%; animation:sweep 3.6s ease-in-out infinite; }
+  .fx-holo .holo { display:block; }
+  @keyframes sweep { 0% { background-position:100% 0; } 60%,100% { background-position:0% 0; } }
+  .card-pic .spk { display:none; position:absolute; font-size:22px; color:var(--sc,#fff); text-shadow:0 0 6px #fff; opacity:0; animation:twinkle 2.8s ease-in-out infinite; }
+  .fx-sparkles .spk { display:block; }
+  .card-pic .bk { display:none; position:absolute; inset:0; width:170px; height:170px; border-radius:50%; background:rgba(20,14,30,.55); color:#fff; font-weight:700; align-items:center; justify-content:center; animation:breathe 1.2s ease-in-out infinite; }
+  .card-pic.baking .bk { display:flex; }
+  @keyframes twinkle { 0%,60%,100% { opacity:0; transform:scale(.3); } 70% { opacity:1; transform:scale(1) rotate(20deg); } 85% { opacity:0; } }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 12px; }
+  .chip { padding:8px 12px; border-radius:999px; font-size:13px; font-weight:600; }
+  .chip.on { border-color:var(--amber); color:var(--amber); background:#2a2033; }
+  .chip.locked { color:var(--dim); border-style:dashed; }
+  .fxlbl { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; margin-top:4px; }
+  .colors { display:flex; gap:14px; align-items:center; margin:2px 0 10px; font-size:13px; color:var(--dim); }
+  .colors input { width:44px; height:32px; border:1px solid var(--edge); border-radius:8px; background:none; padding:0; }
+  .pup img.stick { position:absolute; left:50%; top:95px; height:205px; transform:translateX(-50%);
+                   -webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent); mask-image:linear-gradient(to bottom,#000 72%,transparent); }
+  .pad { position:relative; width:190px; height:190px; margin:14px auto 4px; border-radius:50%; background:radial-gradient(circle, #241d34 0%, #1a1626 70%);
+         border:2px solid var(--edge); touch-action:none; }
+  .pad::before, .pad::after { content:""; position:absolute; background:#2c2540; }
+  .pad::before { left:50%; top:12%; bottom:12%; width:2px; margin-left:-1px; } .pad::after { top:50%; left:12%; right:12%; height:2px; margin-top:-1px; }
+  .knob { position:absolute; left:50%; top:50%; width:74px; height:74px; margin:-37px 0 0 -37px; border-radius:50%; z-index:1;
+          background:linear-gradient(135deg, var(--amber), var(--pink)); box-shadow:0 6px 18px rgba(0,0,0,.45); transition:transform .18s cubic-bezier(.2,1.5,.4,1); }
+  .knob.held { transition:none; }
+  .slots { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .slot { text-align:center; font-size:12px; color:var(--dim); cursor:pointer; }
+  .slot .pic { aspect-ratio:1; border-radius:14px; border:1px dashed var(--edge); background:#120f1a center/contain no-repeat; margin-bottom:4px; position:relative; }
+  .slot .pic.busy::after { content:"…"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:28px; color:var(--amber); }
+  .map { position:relative; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#120f1a center/cover no-repeat; }
+  .map .shade { position:absolute; inset:0; background:rgba(13,11,20,.55); }
+  .seat { position:absolute; transform:translate(-50%,-100%); width:9%; aspect-ratio:1; border-radius:50%; border:2px solid #f3eee6aa; background:#0d0b14aa;
+          display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; cursor:pointer; background-size:cover; background-position:center; }
+  .seat.taken { border-color:var(--blue); color:transparent; }
+  .seat.away { opacity:.55; }
+  .seat.mine { border-color:var(--amber); box-shadow:0 0 0 3px #f5a04066; }
+  .seat.pick { border-color:var(--pink); }
+  .banner { display:none; align-items:center; gap:10px; background:#241d34; border:1px solid var(--amber); border-radius:14px; padding:10px 12px; margin-bottom:12px; }
+  .banner.on { display:flex; } .banner span { flex:1; font-size:14px; }
+  .person { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:8px 0; border-top:1px solid var(--edge); }
+  .person:first-child { border-top:0; }
+  .person img { width:36px; height:36px; border-radius:50%; background:#2c2540; }
+  .person .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .person .btns { display:flex; flex-wrap:wrap; gap:6px; width:100%; }
+  .person .btns button { padding:7px 10px; }
+  .venues { display:flex; flex-wrap:wrap; gap:8px; }
+  .venues button.on { border-color:var(--amber); color:var(--amber); }
+  .reacts { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+  .reacts button { padding:12px 0; font-size:24px; border-radius:14px; }
+  .targets { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+  .target { flex:0 0 auto; width:66px; padding:8px 4px; border-radius:14px; font-size:11px; font-weight:600; text-align:center; }
+  .target img, .target .ic { display:block; width:40px; height:40px; margin:0 auto 4px; border-radius:50%; background:#2c2540; font-size:24px; line-height:40px; object-fit:cover; }
+  .target .nm { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .target.on { border-color:var(--amber); color:var(--amber); }
+  .throws { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; margin-top:12px; }
+  .throws button { padding:12px 6px; font-size:13px; }
+  .throws .ic { display:block; height:34px; font-size:28px; line-height:34px; margin-bottom:4px; }
+  .throws .ic img { height:34px; }
+  .throws .ic i { display:inline-block; width:22px; height:22px; border-radius:50%; vertical-align:middle; }
+  button:disabled { opacity:.4; }
+  .sfxrow { display:flex; align-items:center; gap:10px; }
+  .sfxrow input { flex:1; accent-color:var(--amber); }
+  .modal { position:fixed; inset:0; background:#000a; display:none; align-items:center; justify-content:center; padding:20px; z-index:8; }
+  .modal.on { display:flex; }
+  .modal .box { background:var(--card); border:1px solid var(--edge); border-radius:18px; padding:18px; max-width:340px; width:100%; text-align:center; }
+  .modal .row { display:flex; gap:8px; justify-content:center; margin-top:14px; }
+  .mrow { display:grid; grid-template-columns:22px 1fr 1.4fr; align-items:center; gap:8px; margin:6px 0; font-size:13px; text-align:left; }
+  .mrow input[type=range] { width:100%; accent-color:var(--amber); }
+  .mrow select { background:var(--bg); color:var(--text); border:1px solid var(--edge); border-radius:8px; padding:5px; }
+  .mrow.locked { opacity:.5; }
+  .mrow .lk { font-size:11px; color:var(--dim); }
+  .mic { display:flex; align-items:center; gap:12px; }
+  .sw { position:relative; width:48px; height:28px; flex:none; }
+  .sw input { opacity:0; width:0; height:0; }
+  .sw span { position:absolute; inset:0; border-radius:999px; background:#2c2540; border:1px solid var(--edge); transition:.2s; cursor:pointer; }
+  .sw span::after { content:""; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:var(--dim); transition:.2s; }
+  .sw input:checked + span { background:#4a3420; border-color:var(--amber); }
+  .sw input:checked + span::after { left:23px; background:var(--amber); }
+  .meter { flex:1; height:10px; border-radius:999px; background:#120f1a; border:1px solid var(--edge); overflow:hidden; }
+  .meter i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--amber),var(--pink)); transition:width .06s linear; }
+  #micPick { margin-top:10px; width:100%; background:var(--bg); color:var(--text); border:1px solid var(--edge); border-radius:8px; padding:6px; }
+</style>
+</head>
+<body>
+<h1>{{TITLE}}</h1>
+<div class="sub" id="sub">tap a button, watch it happen on cam</div>
+<div class="me" id="me"></div>
+<div class="signin" id="signin"><p>Sign in with Discord to use the remote.</p><a id="go" href="login"><svg viewBox="0 0 24 24"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.7 19.7 0 0 0 6 3l1.3-2.1a12.7 12.7 0 0 1-2-1l.5-.4a14 14 0 0 0 12.1 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.1-.8-9.6-3.5-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Sign in with Discord</a></div>
+<div id="app" style="display:none">
+  <div class="tabs" id="tabs">
+    <button data-tab="fx" class="on">Buttons</button>
+    <button data-tab="me" id="tabMe">Puppet</button>
+    <button data-tab="fun" id="tabFun" style="display:none">Fun</button>
+    <button data-tab="seat" id="tabSeat" style="display:none">Seat</button>
+    <button data-tab="sm" id="tabSm" style="display:none">Stage</button>
+  </div>
+  <div class="wrap">
+    <div class="banner" id="calmBar"><span>😌 Calm mode is on, so the fun stuff is paused for a bit.</span></div>
+    <div class="banner" id="touchIn"><span id="touchText"></span><button class="small go" id="touchYes">Yes</button><button class="small" id="touchNo">No</button></div>
+    <div class="banner" id="swapIn"><span id="swapText"></span><button class="small go" id="swapYes">Swap</button><button class="small" id="swapNo">Keep</button></div>
+    <div class="pane on" id="p_fx"><div class="grid" id="grid"></div></div>
+    <div class="pane" id="p_me">
+      <div class="card">
+        <div class="stage" id="stage"><div class="pup" id="pup"><img class="stick" id="stick" alt=""><div class="card-pic" id="mycard"><img class="lay-glow" id="myglow" alt=""><img class="lay-edge" id="myedge" alt=""><img id="mypic" alt=""><div class="holo" id="myholo"></div><div class="bk">baking…</div><span class="spk" style="left:-6px;top:14px">✦</span><span class="spk" style="left:150px;top:4px;animation-delay:-.9s">✦</span><span class="spk" style="left:156px;top:120px;animation-delay:-1.7s">✦</span><span class="spk" style="left:-4px;top:132px;animation-delay:-2.3s">✦</span></div></div></div>
+        <div class="pad" id="pad"><div class="knob" id="knob"></div></div>
+        <p class="hint" id="joyHint" style="text-align:center">Drag to wave your puppet on stream. Let go and it settles back.</p>
+      </div>
+      <div class="card">
+        <h3>Mic bounce</h3>
+        <div class="mic"><label class="sw"><input type="checkbox" id="micOn"><span></span></label><div class="meter"><i id="micLvl"></i></div></div>
+        <select id="micPick" style="display:none"></select>
+        <a href="#" id="micChange" class="hint" style="display:none">Change mic</a>
+        <p class="hint" id="micHint">Your puppet bounces with how loud you are, instead of just hopping. Only a loudness number is sent, never your voice. Stops while you're muted or deafened.</p>
+      </div>
+      <div class="card" id="ofCard" style="display:none">
+        <h3>Outfits</h3>
+        <div id="ofBox"></div>
+        <p class="hint">Save your edge effects and motion together, then switch with one tap.</p>
+      </div>
+      <div class="card" id="moCard" style="display:none">
+        <h3>How your puppet moves</h3>
+        <div id="moBox"></div>
+        <div style="text-align:center;margin-top:10px"><button class="small" id="moDefaults">Defaults</button></div>
+      </div>
+      <div class="card" id="fxCard" style="display:none">
+        <h3>Edge effects</h3>
+        <div id="fxBox"></div>
+        <p class="hint" id="fxHint">Only your edge changes, never your picture. 🔒 ones unlock as you hang out in VC and use the remote.</p>
+      </div>
+      <div class="card">
+        <h3>Your pictures</h3>
+        <div class="slots" id="slots"></div>
+        <p class="hint">PNG, JPG, WebP or GIF, up to 5 MB. Animated GIF/WebP plays on stream (up to 6 seconds). Transparent pictures get a cut-out edge that follows their shape. No muted/deafened picture = your normal one, dimmed with a badge.</p>
+        <div style="text-align:center;margin-top:10px"><button class="small" id="reset">Use my Discord picture again</button></div>
+      </div>
+    </div>
+    <div class="pane" id="p_fun">
+      <div class="card"><h3>React</h3><div class="reacts" id="reacts"></div></div>
+      <div class="card"><h3>Hold up a sign</h3>
+        <div style="display:flex;gap:8px"><input id="signText" maxlength="40" placeholder="Up to 40 characters" style="flex:1;background:var(--bg);color:var(--text);border:1px solid var(--edge);border-radius:10px;padding:10px;font:inherit"><button class="small go" id="signGo" data-g="sign">Hold up</button></div>
+      </div>
+      <div class="card">
+        <h3>Pick a target</h3>
+        <div class="targets" id="targets"></div>
+        <div class="throws" id="throws"></div>
+        <p class="hint" id="funHint"></p>
+      </div>
+      <div class="card">
+        <h3>Sounds on this phone</h3>
+        <div class="sfxrow"><button class="small" id="sfxBtn">On</button><input type="range" id="sfxVol" min="0" max="1" step="0.05"></div>
+        <p class="hint">Plays the stream's sound effects while this page is open.</p>
+      </div>
+    </div>
+    <div class="pane" id="p_seat">
+      <div class="card">
+        <h3 id="seatTitle">Pick your seat</h3>
+        <div class="map" id="map"></div>
+        <p class="hint" id="seatHint">Tap an empty seat to sit there. Tap a taken seat to ask them to swap.</p>
+        <div style="text-align:center;margin-top:10px"><button class="small" id="unseat" style="display:none">Leave my seat</button></div>
+      </div>
+    </div>
+    <div class="pane" id="p_sm">
+      <div class="card"><h3>Calm mode</h3><div class="mic"><label class="sw"><input type="checkbox" id="calmOn"><span></span></label><span class="hint" style="margin:0">Pauses reactions, throws, touches, signs and effect buttons for everyone.</span></div></div>
+      <div class="card"><h3>Venue</h3><div class="venues" id="venues"></div></div>
+      <div class="card"><h3>People in the call</h3><div id="people"></div></div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="micWarn"><div class="box"><div style="font-weight:600;margin-bottom:8px">Keep this page open</div><div class="hint" style="font-size:14px">Mic bounce stops working when you switch apps or tabs, or lock your phone. Your puppet goes back to the normal hop until you come back.</div><label class="hint" style="display:block;margin-top:12px"><input type="checkbox" id="micWarnNo"> Don't show this again</label><div class="row"><button class="small go" id="micWarnOk">Turn it on</button><button class="small" id="micWarnCancel">Cancel</button></div></div></div>
+<div class="modal" id="sheet"><div class="box"><div id="sheetText" style="font-weight:600"></div><div id="sheetBody"></div><div class="row" id="sheetRow"></div></div></div>
+<div class="modal" id="modal"><div class="box"><div id="modalText"></div><div class="row" id="modalRow"></div></div></div>
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none">
+<div id="toast"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const base = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
+const until = {}, cool = {};
+let tt, me = null, state = null, pickFor = null, uploadSlot = null;
+
+function toast(t){ $('toast').textContent=t; $('toast').classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>$('toast').classList.remove('show'),2200); }
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
+function ask(text, buttons){
+  $('modalText').textContent=text; const row=$('modalRow'); row.innerHTML='';
+  for(const [label, fn, cls] of buttons){ const b=el('button','small '+(cls||''),label); b.onclick=()=>{ $('modal').classList.remove('on'); if(fn) fn(); }; row.appendChild(b); }
+  $('modal').classList.add('on');
+}
+async function post(path, body){
+  const r = await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  let d={}; try{ d=await r.json(); }catch(_){}
+  if(r.status===401){ location.href=base+'login'; throw 0; }
+  return {ok:r.ok, status:r.status, d};
+}
+
+for(const b of document.querySelectorAll('#tabs button')){
+  b.onclick=()=>{ for(const x of document.querySelectorAll('#tabs button')) x.classList.toggle('on', x===b);
+    for(const p of document.querySelectorAll('.pane')) p.classList.toggle('on', p.id==='p_'+b.dataset.tab);
+    if(b.dataset.tab!=='seat') pickFor=null; render(); };
+}
+
+async function who(){
+  try{
+    const r = await fetch(base+'api/me',{cache:'no-store'});
+    if(!r.ok) return false;
+    const d = await r.json();
+    if(d.login && !d.user){ $('go').href=base+'login'; $('signin').style.display='block'; return false; }
+    me = d.user;
+    if(me){
+      const m=$('me'); m.innerHTML='';
+      const img=el('img'); img.src=me.avatar; img.alt=''; img.referrerPolicy='no-referrer';
+      const out=el('a','', 'switch'); out.href=base+'logout';
+      m.append(img, el('span','',me.name), el('span','role',''), document.createTextNode(' · '), out);
+    }
+    return true;
+  }catch(_){ return false; }
+}
+
+async function loadEffects(){
+  try{
+    const r = await fetch(base+'api/effects',{cache:'no-store'});
+    if(!r.ok) throw 0;
+    const list = await r.json();
+    const grid=$('grid'); grid.innerHTML='';
+    if(!list.length){ grid.innerHTML='<div class="off">No buttons right now.</div>'; return; }
+    for(const e of list){
+      cool[e.id]=e.cooldown; until[e.id]=Date.now()+e.wait*1000;
+      const b=el('button'); b.id='b_'+e.id;
+      const fill=el('div','fill'), icon=el('span','icon',e.icon||'✨');
+      b.append(fill, icon, document.createTextNode(e.label));
+      b.onclick=()=>fire(e.id); grid.appendChild(b);
+    }
+  }catch(_){ document.body.innerHTML='<div class="off"><h2>This remote is off.</h2></div>'; }
+}
+async function fire(id){
+  if(Date.now()<until[id]) return toast('Recharging…');
+  try{
+    const r = await fetch(base+'api/fire/'+id,{method:'POST'});
+    if(r.status===401){ location.href=base+'login'; return; }
+    if(!r.ok) throw 0;
+    const d = await r.json();
+    toast(d.msg||'');
+    if(d.wait){ until[id]=Date.now()+d.wait*1000; if(!d.ok) cool[id]=Math.max(cool[id],d.wait); }
+    if(navigator.vibrate && d.ok) navigator.vibrate(30);
+  }catch(_){ toast('Remote is off.'); }
+}
+function tick(){
+  const now=Date.now();
+  for(const id in until){
+    const b=$('b_'+id); if(!b) continue;
+    const left=Math.max(0,until[id]-now)/1000, total=cool[id]||1;
+    b.classList.toggle('cool',left>0);
+    b.querySelector('.fill').style.width=(left>0?(left/total*100):0)+'%';
+  }
+  requestAnimationFrame(tick);
+}
+
+async function refresh(){
+  try{
+    const r = await fetch(base+'api/puppet',{cache:'no-store'});
+    if(r.status===401) return;
+    state = await r.json();
+  }catch(_){ state = {offline:true}; }
+  render();
+}
+
+const ROLE_NAMES={friend:'friend', sm:'stage manager', admin:'host'};
+function render(){
+  if(!state) return;
+  if(state.error==='banned'){
+    for(const id of ['tabMe','tabFun','tabSeat','tabSm']) $(id).style.display='none';
+    const on=document.querySelector('#tabs button.on');
+    if(on && on.dataset.tab!=='fx') document.querySelector('#tabs [data-tab=fx]').click();
+    return;
+  }
+  $('tabMe').style.display='';
+  const rb=document.querySelector('.me .role');
+  if(rb){ rb.textContent=ROLE_NAMES[state.role]||''; rb.className='role '+(state.role||''); rb.style.display=ROLE_NAMES[state.role]?'':'none'; }
+  const v=state.venue, canPick=v && v.seating==='picked' && state.role && state.role!=='everyone';
+  const isSm=state.role==='sm'||state.role==='admin';
+  $('tabSeat').style.display=(canPick||(isSm&&v))?'':'none';
+  $('tabSm').style.display=isSm?'':'none';
+  $('tabFun').style.display=(state.fun&&state.fun.on)?'':'none';
+  renderPuppet(); renderEffects(); renderMotion(); renderOutfits(); renderSlots();
+  $('calmBar').classList.toggle('on', !!state.calm);
+  $('calmOn').checked=!!state.calm; renderSeats(); renderStage(); renderSwaps(); renderFun();
+}
+
+let funTarget='', funWait={};
+function funBusy(g){ return (funWait[g]||0)>Date.now(); }
+function funBtn(label, icon, group, fn){
+  const b=el('button'); const ic=el('span','ic'); if(icon instanceof Node) ic.appendChild(icon); else ic.textContent=icon;
+  b.append(ic, document.createTextNode(label)); b.dataset.g=group; b.disabled=funBusy(group); b.onclick=fn; return b;
+}
+async function fun(body, group){
+  try{
+    const r=await post('api/fun', body);
+    if(!r.ok){ if(r.d.wait) funWait[group]=Date.now()+r.d.wait*1000; toast(r.d.error||'That didn\'t work.'); }
+    else { funWait[group]=Date.now()+(r.d.wait||0)*1000; if(r.d.waiting) toast(r.d.msg); if(navigator.vibrate) navigator.vibrate(20); }
+  }catch(_){}
+  cooldowns();
+}
+function cooldowns(){
+  for(const b of document.querySelectorAll('#p_fun button[data-g]')) b.disabled=funBusy(b.dataset.g)||(b.dataset.need==='person'&&(!funTarget||funTarget==='cam'));
+  const soon=Math.min(...Object.values(funWait).filter(t=>t>Date.now()), Infinity);
+  if(soon<Infinity) setTimeout(cooldowns, soon-Date.now()+30);
+}
+let funSig='', spamAsked=new Set();
+function renderTouch(t){
+  const inc=(t.incoming||[])[0];
+  $('touchIn').classList.toggle('on', !!inc);
+  if(inc){
+    $('touchText').textContent = inc.kind==='high5' ? `✋ ${inc.from} wants a high-five!` : `🤗 ${inc.from} wants to hug you`;
+    $('touchYes').textContent = inc.kind==='high5' ? 'High-five back' : 'Hug';
+    $('touchYes').onclick=async()=>{ $('touchIn').classList.remove('on'); const r=await post('api/touch_answer',{id:inc.id,yes:true}); if(!r.ok) toast(r.d.error||'Too late.'); refresh(); };
+    $('touchNo').onclick=async()=>{ $('touchIn').classList.remove('on'); await post('api/touch_answer',{id:inc.id,yes:false}); refresh(); };
+  }
+  for(const s of t.spam||[]){
+    if(spamAsked.has(s.id)) continue; spamAsked.add(s.id);
+    ask(`${s.name} keeps poking you. Mute their pokes?`,[['Mute', async()=>{ const r=await post('api/mute_pokes',{pid:s.id,mute:true}); toast(r.ok?`${s.name} can't poke you anymore.`:'That didn\'t work.'); },'go'],['Let it slide']]);
+    break;
+  }
+}
+function kissSheet(p){
+  const pool=(state.people||[]).filter(x=>x.id!==p.id).map(x=>({id:x.id,name:x.name}));
+  if(state.host&&state.host.id!==p.id) pool.unshift({id:state.host.id,name:state.host.name+' (host)'});
+  const on={v:!!p.kiss}, pick=new Set(p.kiss_list||[]);
+  $('sheetText').textContent='Kisses for '+p.name;
+  const body=$('sheetBody'); body.textContent='';
+  const t=el('label','mrow'); const tc=document.createElement('input'); tc.type='checkbox'; tc.checked=on.v; tc.onchange=()=>on.v=tc.checked;
+  t.append(tc, el('div','','Kisses on'), el('div','')); body.appendChild(t);
+  body.appendChild(el('div','hint','Who they can kiss without asking:'));
+  for(const x of pool){ const r=el('label','mrow'); const c=document.createElement('input'); c.type='checkbox'; c.checked=pick.has(x.id); c.onchange=()=>c.checked?pick.add(x.id):pick.delete(x.id); r.append(c, el('div','',x.name), el('div','')); body.appendChild(r); }
+  const row=$('sheetRow'); row.innerHTML='';
+  const send=async()=>{ $('sheet').classList.remove('on'); const r=await post('api/sm',{action:'kiss',pid:p.id,on:on.v,list:[...pick]}); toast(r.ok?'Saved.':(r.d.error||'That didn\'t work.')); refresh(); };
+  for(const [label,fn,cls] of [['Save',send,'go'],['Cancel',()=>$('sheet').classList.remove('on')]]){ const b=el('button','small '+(cls||''),label); b.onclick=fn; row.appendChild(b); }
+  $('sheet').classList.add('on');
+}
+function renderFun(){
+  const f=state.fun; if(!f||!f.on) return;
+  if(actx&&sfxOn) for(const u of f.sfx||[]) sfxBuf(u).catch(()=>{});
+  if(f.people.every(p=>p.id!==funTarget)&&funTarget!=='cam') funTarget='';
+  renderTouch(f.touch||{});
+  const sig=JSON.stringify([f.reactions,f.items,f.people,f.cam,funTarget,(f.touch||{}).kiss]);
+  if(sig===funSig) return; funSig=sig;
+  const R=$('reacts'); R.innerHTML='';
+  for(const e of f.reactions){ const b=el('button','',e); b.dataset.g='react'; b.onclick=()=>fun({type:'react',emoji:e},'react'); R.appendChild(b); }
+  const T=$('targets'); T.innerHTML='';
+  const opts=(f.cam&&f.items.length?[{id:'cam',name:'Cam',ic:'📷'}]:[]).concat(f.people);
+  for(const p of opts){
+    const b=el('button','target'+(funTarget===p.id?' on':''));
+    if(p.ic) b.appendChild(el('span','ic',p.ic)); else { const im=el('img'); if(p.pic) im.src=p.pic; b.appendChild(im); }
+    b.appendChild(el('span','nm',p.name)); b.onclick=()=>{ funTarget=funTarget===p.id?'':p.id; funSig=''; renderFun(); };
+    T.appendChild(b);
+  }
+  const W=$('throws'); W.innerHTML='';
+  for(const it of f.items){
+    let icon=it.emoji;
+    if(it.pic){ icon=el('img'); icon.src=it.pic; } else if(!it.emoji){ icon=el('i'); icon.style.background=it.blob||'#eee'; }
+    W.appendChild(funBtn(it.label, icon, 'throw', ()=>{ if(!funTarget) return toast('Pick who to throw it at first.'); fun({type:'throw',item:it.key,to:funTarget},'throw'); }));
+  }
+  const pk=funBtn('Poke','👉','poke',()=>fun({type:'poke',to:funTarget},'poke')); pk.dataset.need='person'; W.appendChild(pk);
+  const hf=funBtn('High-five','✋','poke',()=>fun({type:'high5',to:funTarget},'poke')); hf.dataset.need='person'; W.appendChild(hf);
+  const hg=funBtn('Hug','🤗','poke',()=>fun({type:'hug',to:funTarget},'poke')); hg.dataset.need='person'; W.appendChild(hg);
+  const tc=f.touch||{};
+  if((tc.kiss||[]).includes(funTarget)){ const ks=funBtn('Kiss','💋','poke',()=>fun({type:'kiss',to:funTarget},'poke')); ks.dataset.need='person'; W.appendChild(ks); }
+  $('funHint').textContent=!opts.length?'Nobody else is in the call yet.':!funTarget?'Tap someone'+(f.cam&&f.items.length?' (or the cam)':'')+', then what to do.':'';
+  cooldowns();
+}
+
+let actx=null, sfxOn=localStorage.getItem('sfx')!=='off', sfxVol=Number(localStorage.getItem('sfxv')||'0.8');
+const sfxBufs=new Map();
+function unlockAudio(){
+  try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }catch(_){}
+}
+document.addEventListener('pointerdown', unlockAudio, {passive:true});
+function sfxUi(){ $('sfxBtn').textContent=sfxOn?'🔊 On':'🔇 Off'; $('sfxVol').value=sfxVol; }
+$('sfxBtn').onclick=()=>{ sfxOn=!sfxOn; localStorage.setItem('sfx',sfxOn?'on':'off'); sfxUi(); };
+$('sfxVol').oninput=()=>{ sfxVol=Number($('sfxVol').value); localStorage.setItem('sfxv',String(sfxVol)); };
+sfxUi();
+async function sfxBuf(url){
+  if(sfxBufs.has(url)) return sfxBufs.get(url);
+  const p=fetch(url).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>actx.decodeAudioData(b,ok,no)));
+  sfxBufs.set(url,p); p.catch(()=>sfxBufs.delete(url)); return p;
+}
+function playSfx(s){
+  if(!sfxOn||!actx||document.hidden) return;
+  for(const x of s.list||[]){
+    sfxBuf(x.url).then(buf=>{
+      setTimeout(()=>{
+        const src=actx.createBufferSource(), g=actx.createGain();
+        g.gain.value=Math.max(0,Math.min(1,(s.volume??0.8)*sfxVol)); src.buffer=buf; src.connect(g).connect(actx.destination); src.start();
+      }, x.delay||0);
+    }).catch(()=>{});
+  }
+}
+
+function setSrc(id,url){ const i=$(id); if(url){ if(i.getAttribute('src')!==url) i.src=url; } else i.removeAttribute('src'); }
+function renderPuppet(){
+  if(state.offline){ $('joyHint').textContent='The puppet show is offline right now.'; return; }
+  const pc=state.pics||{}, fx=pc.fx||{}, fl=fx.flair||[];
+  if(pc.art){
+    setSrc('mypic',pc.art); setSrc('myedge',pc.edge);
+    setSrc('myglow',(fx.color==='glow'||fl.includes('pulse'))?pc.glow:'');
+  } else if(pc.pic){ setSrc('mypic',pc.pic); setSrc('myedge',''); setSrc('myglow',''); }
+  $('mycard').className='card-pic '+['fx-'+(fx.color||'white')].concat(fl.map(f=>'fx-'+f)).join(' ')+(pc.baking?' baking':'');
+  const hm=fl.includes('holo')&&pc.art?`url("${pc.art}")`:'';
+  $('myholo').style.webkitMaskImage=hm; $('myholo').style.maskImage=hm;
+  $('mycard').style.setProperty('--sc',fx.c1||'#fff');
+  if(state.stick) $('stick').src=state.stick;
+  const ok = state.here && (!state.venue || state.venue.joystick!==false || state.joystick_strip);
+  $('joyHint').textContent = !state.here ? 'Join the voice call to wave your puppet on stream. You can still try it here.'
+    : ok ? 'Drag to wave your puppet on stream. Let go and it settles back.' : 'Waving is turned off right now. You can still try it here.';
+}
+const FX_GROUPS=[['motion','Motion'],['shape','Edge shape'],['color','Color'],['flair','Extras']];
+let fxPick=null, fxBusy=false, fxSig='', fxColorOpen=false;
+function renderEffects(){
+  const E=state.effects; $('fxCard').style.display=E?'':'none'; if(!E) return;
+  // a color picker is open: rebuilding would delete its input and close the picker (1.1.2)
+  if(fxColorOpen) return;
+  if(!fxBusy) fxPick=JSON.parse(JSON.stringify(E.pick));
+  // nothing changed since the last draw: leave the panel alone
+  const sig=JSON.stringify([E,fxPick]); if(sig===fxSig) return; fxSig=sig;
+  const box=$('fxBox'); box.textContent='';
+  for(const [g,label] of FX_GROUPS){
+    const opts=E.options.filter(o=>o.group===g); if(!opts.length) continue;
+    box.appendChild(el('div','fxlbl',label));
+    const row=el('div','chips');
+    for(const o of opts){
+      const on = g==='flair' ? (fxPick.flair||[]).includes(o.id) : fxPick[g]===o.id;
+      const b=el('button','small chip'+(on?' on':'')+(o.open?'':' locked'), (o.open?'':'🔒 ')+o.label);
+      b.onclick=()=>{
+        if(!o.open){ toast('Unlocks with '+o.need); return; }
+        if(g==='flair'){ const f=new Set(fxPick.flair||[]); f.has(o.id)?f.delete(o.id):f.add(o.id); fxPick.flair=[...f]; }
+        else fxPick[g]=o.id;
+        saveFx();
+      };
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  }
+  const need1=['pick','gradient','glow'].includes(fxPick.color), need2=fxPick.color==='gradient'||fxPick.shape==='double';
+  if(need1||need2){
+    const c=el('div','colors');
+    const mk=(k,lbl)=>{ const w=el('label'); const i=document.createElement('input'); i.type='color'; i.value=fxPick[k]||'#ffffff';
+      const open=()=>{ fxColorOpen=true; }, shut=()=>{ fxColorOpen=false; };
+      i.addEventListener('pointerdown',open); i.addEventListener('focus',open); i.addEventListener('click',open);
+      i.addEventListener('blur',shut);
+      i.onchange=()=>{ fxColorOpen=false; fxPick[k]=i.value; saveFx(); }; w.append(i, document.createTextNode(' '+lbl)); return w; };
+    if(need1) c.appendChild(mk('c1', fxPick.color==='gradient'?'Top':'Color'));
+    if(need2) c.appendChild(mk('c2', fxPick.color==='gradient'?'Bottom':'Outer line'));
+    box.appendChild(c);
+  }
+  const showing=E.showing, diff=['motion','shape','color'].some(k=>showing[k]!==fxPick[k]);
+  $('fxHint').textContent = diff ? 'Some of your picks are off or locked right now, so a plain version shows until they open up.'
+    : 'Only your edge changes, never your picture. 🔒 ones unlock as you hang out in VC and use the remote.';
+}
+// safety: touching anything that isn't a color box means the picker is closed
+document.addEventListener('pointerdown',e=>{ if(fxColorOpen && !(e.target.matches&&e.target.matches('input[type=color]'))){ fxColorOpen=false; renderEffects(); } },true);
+async function saveFx(){
+  fxBusy=true; renderEffects();
+  try{
+    const r=await post('api/fx',{fx:fxPick}); const j=r.d||{};
+    if(!r.ok){ toast(j.error||'Couldn\'t save that.'); }
+    else { toast('Baking your new edge…'); if(j.effects) state.effects=j.effects; }
+  }catch(_){ toast('Couldn\'t reach the stream.'); }
+  fxBusy=false; setTimeout(refresh,1800); setTimeout(refresh,4500);
+}
+const MO=[['float','Float','range'],['sway','Sway','range'],['hop','Talk hop','hop'],['hop_h','Hop height','range'],['turn','Turn toward talkers','turn']];
+const HOP_NAMES={default:'Normal',bounce:'Bounce',once:'Once per sentence',off:'Off'};
+function motionRows(box, vals, opts){
+  box.textContent='';
+  for(const [k,label,kind] of MO){
+    const row=el('div','mrow'+(opts.locked&&opts.locked.includes(k)?' locked':''));
+    const use=document.createElement('input'); use.type='checkbox';
+    if(opts.pick){ use.checked=k in (opts.pick||{}); use.onchange=()=>opts.toggle(k,use.checked); } else use.style.visibility='hidden';
+    const lbl=el('div','',label);
+    if(opts.locked&&opts.locked.includes(k)) lbl.appendChild(el('div','lk','set by the host'));
+    let ctl;
+    if(kind==='range'){ ctl=document.createElement('input'); ctl.type='range'; ctl.min=0; ctl.max=2; ctl.step=.05; ctl.value=vals[k]; ctl.onchange=()=>opts.set(k,+ctl.value); }
+    else if(kind==='hop'){ ctl=document.createElement('select'); for(const h of Object.keys(HOP_NAMES)){ const o=el('option','',HOP_NAMES[h]); o.value=h; ctl.appendChild(o); } ctl.value=vals.hop; ctl.onchange=()=>opts.set(k,ctl.value); }
+    else { ctl=document.createElement('input'); ctl.type='checkbox'; ctl.checked=!!vals.turn; ctl.onchange=()=>opts.set(k,ctl.checked); }
+    if(opts.locked&&opts.locked.includes(k)) ctl.disabled=true;
+    row.append(use,lbl,ctl); box.appendChild(row);
+  }
+}
+let moMine=null, moBusy=false;
+function renderMotion(){
+  const M=state.motion; $('moCard').style.display=M?'':'none'; if(!M) return;
+  if(moBusy) return;
+  moMine=Object.assign({},M.mine);
+  const shown=Object.assign({},M.mine); for(const k of M.locked||[]) shown[k]=M.showing[k];
+  motionRows($('moBox'), shown, {locked:M.locked, set:(k,v)=>{ moMine[k]=v; saveMotion(moMine); }});
+}
+async function saveMotion(m){
+  moBusy=true;
+  try{ const r=await post('api/motion',{motion:m}); if(r.ok&&r.d.motion) state.motion=r.d.motion; else toast(r.d.error||'Couldn\'t save that.'); }catch(_){}
+  moBusy=false; renderMotion();
+}
+$('moDefaults').onclick=()=>{ saveMotion(null); toast('Back to the defaults.'); };
+function motionSheet(pid, name, cur){
+  const pick=Object.assign({},cur||{});
+  const vals=Object.assign({float:1,sway:1,hop:'default',hop_h:1,turn:true},cur||{});
+  $('sheetText').textContent='Motion override for '+name;
+  const body=$('sheetBody');
+  motionRows(body, vals, {pick, toggle:(k,on)=>{ if(on) pick[k]=vals[k]; else delete pick[k]; }, set:(k,v)=>{ vals[k]=v; if(k in pick) pick[k]=v; }});
+  body.appendChild(el('div','hint','Ticked rows beat their own picks.'));
+  const row=$('sheetRow'); row.innerHTML='';
+  const send=async(v)=>{ $('sheet').classList.remove('on'); const r=await post('api/sm',{action:'motion',pid,values:v}); toast(r.ok?'Done.':(r.d.error||'That didn\'t work.')); refresh(); };
+  for(const [label,fn,cls] of [['Save',()=>send(pick),'go'],['Clear',()=>send({})],['Cancel',()=>$('sheet').classList.remove('on')]]){ const b=el('button','small '+(cls||''),label); b.onclick=fn; row.appendChild(b); }
+  $('sheet').classList.add('on');
+}
+function renderOutfits(){
+  const O=state.outfits; $('ofCard').style.display=O?'':'none'; if(!O) return;
+  const box=$('ofBox'); box.textContent='';
+  O.forEach((o,i)=>{
+    const row=el('div','mrow'); row.style.gridTemplateColumns='1fr auto auto';
+    row.appendChild(el('div','',o?o.name:`Empty slot ${i+1}`));
+    if(o){ const w=el('button','small go','Wear'); w.onclick=()=>outfit({action:'wear',slot:i},'Wearing '+o.name+'.'); row.appendChild(w); }
+    const sv=el('button','small',o?'Replace':'Save here');
+    sv.onclick=()=>{ const n=prompt('Name this outfit', o?o.name:`Outfit ${i+1}`); if(n!==null) outfit({action:'save',slot:i,name:n},'Saved.'); };
+    row.appendChild(sv); box.appendChild(row);
+  });
+}
+async function outfit(b,msg){ const r=await post('api/outfit',b); toast(r.ok?msg:(r.d.error||'That didn\'t work.')); if(r.ok&&r.d.outfits) state.outfits=r.d.outfits; renderOutfits(); setTimeout(refresh,900); setTimeout(refresh,3500); }
+$('signGo').onclick=()=>{ const t=$('signText').value.trim(); if(!t) return toast('Write something first.'); fun({type:'sign',text:t},'sign'); $('signText').value=''; };
+$('calmOn').onchange=async()=>{ const r=await post('api/sm',{action:'calm',on:$('calmOn').checked}); toast(r.ok?($('calmOn').checked?'Calm mode on.':'Calm mode off.'):(r.d.error||'That didn\'t work.')); refresh(); };
+const SLOT_NAMES=[['idle','Normal','pic'],['talk','Talking','pic_talk'],['mute','Muted','pic_mute'],['deaf','Deafened','pic_deaf']];
+function renderSlots(){
+  const box=$('slots');
+  if(!box.children.length){
+    for(const [slot,label] of SLOT_NAMES){
+      const s=el('div','slot'); s.id='slot_'+slot;
+      const p=el('div','pic'); s.append(p, el('div','',label));
+      s.onclick=()=>{ uploadSlot=slot; $('file').value=''; $('file').click(); };
+      box.appendChild(s);
+    }
+  }
+  const pics=(state&&state.pics)||{}, up=(state&&state.uploaded)||[];
+  for(const [slot,,key] of SLOT_NAMES){
+    const p=document.querySelector('#slot_'+slot+' .pic');
+    const own=slot==='idle'||up.includes(slot), url=(own||slot!=='talk')?pics[key]:'';
+    p.style.backgroundImage=url?`url("${url}")`:'none';
+    p.style.borderStyle = own ? 'solid' : 'dashed';
+    p.style.opacity = own||!url ? '' : '.45';
+  }
+}
+$('file').onchange=async()=>{
+  const f=$('file').files[0]; if(!f||!uploadSlot) return;
+  if(f.size>5*1024*1024) return toast('Pictures can be up to 5 MB.');
+  const p=document.querySelector('#slot_'+uploadSlot+' .pic'); p.classList.add('busy');
+  try{
+    const r=await fetch(base+'api/picture/'+uploadSlot,{method:'POST',body:f,headers:{'Content-Type':f.type||'application/octet-stream'}});
+    const d=await r.json().catch(()=>({}));
+    toast(r.ok?'Picture updated!':(d.error||'That didn\'t work.'));
+  }catch(_){ toast('Upload failed.'); }
+  p.classList.remove('busy');
+  setTimeout(refresh, 700); setTimeout(refresh, 2200);
+};
+$('reset').onclick=()=>ask('Go back to your Discord profile picture?',[['Yes', async()=>{ const r=await post('api/picture_reset'); toast(r.ok?'Done.':(r.d.error||'That didn\'t work.')); setTimeout(refresh,700); },'go'],['Cancel']]);
+
+function renderSeats(){
+  const v=state.venue, map=$('map');
+  map.innerHTML='';
+  if(!v){ $('seatTitle').textContent='No venue on right now'; $('seatHint').textContent=''; return; }
+  if(v.bg) map.style.backgroundImage=`url("${v.bg}")`;
+  map.appendChild(el('div','shade'));
+  const target = pickFor;
+  $('seatTitle').textContent = target ? `Seat for ${target.name}` : (v.seating==='picked' ? `Pick your seat · ${v.name}` : v.name);
+  $('seatHint').textContent = target ? 'Tap the seat to put them in.' : 'Tap an empty seat to sit there. Tap a taken seat to ask them to swap.';
+  $('unseat').style.display = (!target && v.mine) ? '' : 'none';
+  for(const s of v.seats){
+    const d=el('div','seat'+(s.owner?' taken':'')+(s.owner&&!s.owner_here?' away':'')+(s.id===v.mine?' mine':'')+(target?' pick':''));
+    d.style.left=(s.x*100)+'%'; d.style.top=(s.y*100)+'%'; d.style.width=(7*s.s)+'%';
+    d.textContent=s.num;
+    if(s.owner_pic) d.style.backgroundImage=`url("${s.owner_pic}")`;
+    d.onclick=()=>seatTap(s);
+    map.appendChild(d);
+  }
+}
+async function seatTap(s){
+  const v=state.venue;
+  if(pickFor){
+    const who=pickFor; pickFor=null;
+    const r=await post('api/sm',{action:'seat',pid:who.id,seat_id:s.id});
+    toast(r.ok?`${who.name} → seat ${s.num}`:(r.d.error||'That didn\'t work.'));
+    return refresh();
+  }
+  if(v.seating!=='picked') return;
+  if(s.id===v.mine) return toast('That\'s your seat.');
+  if(s.owner && s.owner_here){
+    return ask(`${s.owner_name} is in seat ${s.num}. Ask them to swap?`,[['Ask', async()=>{
+      const r=await post('api/swap',{seat_id:s.id}); toast(r.ok?(r.d.asked?`Asked ${r.d.asked}. They have ${r.d.seconds} seconds.`:'Seated!'):(r.d.error||'That didn\'t work.')); refresh(); },'go'],['Cancel']]);
+  }
+  const r=await post('api/seat',{seat_id:s.id});
+  if(r.ok){ toast(`You're in seat ${s.num}!`); if(navigator.vibrate) navigator.vibrate(30); }
+  else if(r.d.can_swap) toast(`${r.d.owner} just took it.`);
+  else toast(r.d.error==='held'?'That seat is being saved for a friend for a few minutes.':(r.d.error||'That didn\'t work.'));
+  refresh();
+}
+$('unseat').onclick=async()=>{ const r=await post('api/seat',{seat_id:null}); toast(r.ok?'You left your seat.':(r.d.error||'That didn\'t work.')); refresh(); };
+
+function renderSwaps(){
+  const s=(state.swaps_in||[])[0];
+  $('swapIn').classList.toggle('on',!!s);
+  if(!s) return;
+  $('swapText').textContent=`${s.from} wants to swap into your seat ${s.num}.`;
+  $('swapYes').onclick=async()=>{ const r=await post('api/swap_answer',{id:s.id,yes:true}); toast(r.ok?'Swapped!':(r.d.error||'That didn\'t work.')); refresh(); };
+  $('swapNo').onclick=async()=>{ await post('api/swap_answer',{id:s.id,yes:false}); refresh(); };
+}
+
+function renderStage(){
+  const box=$('people'), vb=$('venues');
+  if(!(state.role==='sm'||state.role==='admin')) return;
+  vb.innerHTML='';
+  for(const v of state.venues||[]){
+    const b=el('button','small'+(v.active?' on':''),v.name);
+    b.onclick=async()=>{ const r=await post('api/sm',{action:'venue',venue:v.name}); toast(r.ok?`Switching to ${v.name}…`:(r.d.error||'That didn\'t work.')); setTimeout(refresh,1200); };
+    vb.appendChild(b);
+  }
+  if(!(state.venues||[]).length) vb.appendChild(el('div','hint','No venues set up.'));
+  const eo=el('button','small','Motion for everyone'+(Object.keys(state.motion_everyone||{}).length?' (on)':''));
+  eo.onclick=()=>motionSheet('','everyone',state.motion_everyone); vb.appendChild(eo);
+  box.innerHTML='';
+  const people=state.people||[];
+  if(!people.length) box.appendChild(el('div','hint','Nobody else in the call.'));
+  for(const p of people){
+    const row=el('div','person');
+    const img=el('img'); if(p.pic) img.src=p.pic;
+    const nm=el('div','nm',p.name);
+    if(p.role){ const r=el('span','role '+p.role,p.role==='sm'?'SM':'friend'); r.style.marginLeft='6px'; nm.appendChild(r); }
+    const btns=el('div','btns');
+    if(state.venue && state.venue.seating==='picked'){
+      const mv=el('button','small','Seat'); mv.onclick=()=>{ pickFor=p; document.querySelector('#tabs [data-tab=seat]').click(); }; btns.appendChild(mv);
+    }
+    const sp=el('button','small'+(state.spotlight===p.id?' go':''),'Spotlight'); sp.onclick=async()=>{ const r=await post('api/sm',{action:'spotlight',pid:p.id}); toast(r.ok?'Done.':(r.d.error||'That didn\'t work.')); refresh(); }; btns.appendChild(sp);
+    const mo=el('button','small','Motion'); mo.onclick=()=>motionSheet(p.id,p.name,p.motion_override); btns.appendChild(mo);
+    if('kiss' in p){ const kb=el('button','small','Kiss'+(p.kiss?' ✓':'')); kb.onclick=()=>kissSheet(p); btns.appendChild(kb); }
+    const rs=el('button','small','Reset pic'); rs.onclick=()=>ask(`Reset ${p.name}'s picture?`,[['Reset', async()=>{ const r=await post('api/sm',{action:'reset',pid:p.id}); toast(r.ok?'Done.':(r.d.error||'That didn\'t work.')); refresh(); },'go'],['Cancel']]);
+    btns.appendChild(rs);
+    const protectedP = p.role==='friend'||p.role==='sm';
+    if(!protectedP || state.role==='admin'){
+      const bn=el('button','small danger','Ban'); bn.onclick=()=>ask(`Ban ${p.name}? They'll disappear from the show.`,[['Ban', async()=>{ const r=await post('api/sm',{action:'ban',pid:p.id}); toast(r.ok?`${p.name} was banned.`:(r.d.error||'That didn\'t work.')); refresh(); },'danger'],['Cancel']]);
+      btns.appendChild(bn);
+    }
+    row.append(img,nm,btns); box.appendChild(row);
+  }
+}
+
+let ws=null, wsOpen=false, sendAt=0, pending=null, jx=0, jy=0;
+let mic={stream:null,ctx:null,an:null,buf:null,lvl:0,timer:null,dev:''};
+const isPhone=matchMedia('(pointer:coarse)').matches||/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+async function micStart(){
+  try{
+    mic.stream=await navigator.mediaDevices.getUserMedia({audio:mic.dev?{deviceId:{exact:mic.dev}}:true});
+  }catch(_){ $('micOn').checked=false; toast('No mic access, so mic bounce stays off.'); return; }
+  mic.ctx=new (window.AudioContext||window.webkitAudioContext)(); if(mic.ctx.resume) mic.ctx.resume();
+  const src=mic.ctx.createMediaStreamSource(mic.stream);
+  mic.an=mic.ctx.createAnalyser(); mic.an.fftSize=1024; src.connect(mic.an);
+  mic.buf=new Float32Array(mic.an.fftSize);
+  if(!ws||!wsOpen) wsConnect();
+  mic.timer=setInterval(()=>{
+    mic.an.getFloatTimeDomainData(mic.buf);
+    let sum=0; for(const v of mic.buf) sum+=v*v;
+    const rms=Math.sqrt(sum/mic.buf.length), target=Math.min(1,Math.max(0,(rms-0.01)*6));
+    mic.lvl+= (target-mic.lvl)*(target>mic.lvl?0.6:0.25);
+    $('micLvl').style.width=(mic.lvl*100).toFixed(0)+'%';
+    if(wsOpen) ws.send(JSON.stringify({mic:+mic.lvl.toFixed(3)}));
+  },50);
+  if(!isPhone){
+    const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+    $('micChange').style.display=devs.length>1?'':'none';
+    const sel=$('micPick'); sel.textContent='';
+    for(const d of devs){ const o=el('option','',d.label||'Mic'); o.value=d.deviceId; sel.appendChild(o); }
+    const cur=mic.stream.getAudioTracks()[0]; const id=cur&&cur.getSettings().deviceId; if(id) sel.value=id;
+  }
+}
+function micStop(){
+  clearInterval(mic.timer); mic.timer=null;
+  if(mic.stream) for(const t of mic.stream.getTracks()) t.stop();
+  if(mic.ctx) mic.ctx.close(); mic.stream=mic.ctx=mic.an=null; mic.lvl=0;
+  $('micLvl').style.width='0%'; $('micChange').style.display='none'; $('micPick').style.display='none';
+  if(wsOpen) ws.send(JSON.stringify({mic:0}));
+}
+$('micOn').onchange=()=>{
+  if(!$('micOn').checked){ micStop(); return; }
+  let skip=false; try{ skip=localStorage.getItem('cb_mic_warn')==='1'; }catch(_){}
+  if(isPhone&&!skip){ $('micOn').checked=false; $('micWarnNo').checked=false; $('micWarn').classList.add('on'); return; }
+  micStart();
+};
+$('micWarnOk').onclick=()=>{ $('micWarn').classList.remove('on'); if($('micWarnNo').checked){ try{ localStorage.setItem('cb_mic_warn','1'); }catch(_){} } $('micOn').checked=true; micStart(); };
+$('micWarnCancel').onclick=()=>{ $('micWarn').classList.remove('on'); };
+$('micChange').onclick=(e)=>{ e.preventDefault(); $('micPick').style.display=''; $('micChange').style.display='none'; };
+$('micPick').onchange=()=>{ mic.dev=$('micPick').value; micStop(); $('micOn').checked=true; micStart(); };
+function wsConnect(){
+  try{
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+base+'ws/stick');
+    ws.onopen=()=>{ wsOpen=true; };
+    ws.onmessage=(m)=>{ try{ const d=JSON.parse(m.data); if(d.sfx) playSfx(d.sfx); }catch(_){} };
+    ws.onclose=()=>{ wsOpen=false; setTimeout(wsConnect,2000); };
+    ws.onerror=()=>{};
+  }catch(_){ setTimeout(wsConnect,3000); }
+}
+function sendStick(x,y,force){
+  pending=[x,y];
+  const now=performance.now();
+  if(!force && now-sendAt<33) return;
+  sendAt=now;
+  if(wsOpen){ ws.send(JSON.stringify({x:pending[0],y:pending[1]})); pending=null; }
+}
+setInterval(()=>{ if(pending) sendStick(pending[0],pending[1],true); }, 40);
+const pad=$('pad'), knob=$('knob');
+let padId=null;
+function padMove(e){
+  const r=pad.getBoundingClientRect(), R=r.width/2-20;
+  let dx=e.clientX-(r.left+r.width/2), dy=e.clientY-(r.top+r.height/2);
+  const d=Math.hypot(dx,dy); if(d>R){ dx*=R/d; dy*=R/d; }
+  knob.style.transform=`translate(${dx}px,${dy}px)`;
+  jx=dx/R; jy=-dy/R; sendStick(jx,jy);
+}
+pad.addEventListener('pointerdown',(e)=>{ padId=e.pointerId; pad.setPointerCapture(e.pointerId); knob.classList.add('held'); padMove(e); });
+pad.addEventListener('pointermove',(e)=>{ if(e.pointerId===padId) padMove(e); });
+function padUp(e){ if(e.pointerId!==padId) return; padId=null; knob.classList.remove('held'); knob.style.transform=''; jx=0; jy=0; sendStick(0,0,true); }
+pad.addEventListener('pointerup',padUp); pad.addEventListener('pointercancel',padUp);
+
+let px=0, py=0, last=performance.now();
+const phase=Math.random()*6;
+function animate(now){
+  const dt=Math.min(100,now-last); last=now;
+  const k=1-Math.exp(-dt/70); px+=(jx-px)*k; py+=(jy-py)*k;
+  const t=Date.now()/1000, bob=Math.sin(t*1.96+phase)*4, sway=Math.sin(t*1.39+phase*1.7)*2;
+  const reach=0.6*170;
+  $('pup').style.transform=`translate(${(px*reach).toFixed(1)}px,${(-py*reach*0.7-bob).toFixed(1)}px) rotate(${(sway+px*14).toFixed(2)}deg)`;
+  requestAnimationFrame(animate);
+}
+
+(async()=>{
+  const ok=await who();
+  if(!ok){ if($('signin').style.display!=='block') document.body.innerHTML='<div class="off"><h2>This remote is off.</h2></div>'; return; }
+  $('app').style.display='block';
+  $('sub').textContent='press buttons, wave your puppet, pick a seat';
+  loadEffects(); tick(); refresh(); wsConnect(); requestAnimationFrame(animate);
+  setInterval(()=>{ if(!document.hidden) refresh(); }, 2500);
+})();
+</script>
+</body>
+</html>
